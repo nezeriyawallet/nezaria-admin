@@ -564,26 +564,110 @@
   document.fonts && document.fonts.ready ? document.fonts.ready.then(() => setTimeout(go, Math.max(0, 2300 - (performance.now() - born)))) : setTimeout(go, 2300);
 })();
 
-// Futures mockup (2026-12-01): the price ticks a little, the funding timer counts down.
+// Futures demo terminal (2026-12-01): pairs, timeframes, order types, margin + leverage, demo positions with live PnL.
 (() => {
+  const FEE = 0.0005, sp = (v, d) => v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const PAIRS = { BTC: { p: 96412.5, d: 1, ic: "₿", c: "#f7931a", chg: 2.14 }, ETH: { p: 3412.8, d: 2, ic: "Ξ", c: "#627eea", chg: 1.32 }, TON: { p: 5.418, d: 3, ic: "◆", c: "#0098ea", chg: -0.84 } };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NS = "http://www.w3.org/2000/svg";
+  function candles(seed, n) { let s = seed, p = 100; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280); const cs = []; for (let i = 0; i < n; i++) { const o = p, c = o + (r() - .46) * 5; cs.push([o, Math.max(o, c) + r() * 1.8, Math.min(o, c) - r() * 1.8, c]); p = c; } return cs; }
+  function draw(svg, cs) {
+    const W = 364, H = 150, lo = Math.min(...cs.map((x) => x[2])) - 2, hi = Math.max(...cs.map((x) => x[1])) + 2, Y = (v) => H - (v - lo) / (hi - lo) * (H - 10) - 5, st = (W - 12) / cs.length, bw = st * .58;
+    let h = [30, 75, 120].map((y) => `<line class="grid" x1="0" x2="${W}" y1="${y}" y2="${y}"/>`).join("");
+    const ma = (n) => cs.map((_, i) => i < n - 1 ? null : `${(6 + i * st + bw / 2).toFixed(1)},${Y(cs.slice(i - n + 1, i + 1).reduce((a, x) => a + x[3], 0) / n).toFixed(1)}`).filter(Boolean).join(" ");
+    h += `<polyline class="ma7" points="${ma(7)}"/><polyline class="ma25" points="${ma(20)}"/>`;
+    cs.forEach(([o, hh, l, c], i) => { const x = 6 + i * st; h += `<g class="${c >= o ? "u" : "d"}" style="--i:${i}"><line x1="${(x + bw / 2).toFixed(1)}" x2="${(x + bw / 2).toFixed(1)}" y1="${Y(hh).toFixed(1)}" y2="${Y(l).toFixed(1)}"/><rect x="${x.toFixed(1)}" y="${Y(Math.max(o, c)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1.2, Math.abs(Y(o) - Y(c))).toFixed(1)}" rx="1"/></g>`; });
+    const last = Y(cs[cs.length - 1][3]); h += `<line class="now" x1="0" x2="${W}" y1="${last}" y2="${last}"/>`;
+    svg.innerHTML = h; return last;
+  }
   document.querySelectorAll("[data-fx]").forEach((st) => {
-    const pe = st.querySelector("[data-fx-price]"), tag = st.querySelector("[data-fx-tag]"), chg = st.querySelector("[data-fx-chg]"), cd = st.querySelector("[data-fx-cd]");
-    if (!pe) return;
-    const base = 96412.5; let p = base, left = 42 * 60 + 17;
-    const fmt = (v) => v.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const q = (s) => st.querySelector(s), qa = (s) => st.querySelectorAll(s);
+    const pe = q("[data-fx-price]"), tag = q("[data-fx-tag]"), chg = q("[data-fx-chg]"), cd = q("[data-fx-cd]"), svg = q(".fx-chart svg");
+    const marginIn = q("[data-fx-margin]"), lev = q("[data-fx-lev]"), pin = q("[data-fx-pin]");
+    let pair = "BTC", P = PAIRS[pair], price = P.p, tf = 2, ot = "market", pos = null, left = 42 * 60 + 17;
+    const num = (s) => parseFloat(String(s).replace(/\s/g, "").replace(",", ".")) || 0;
+    function calc() {
+      const m = num(marginIn.value), l = +lev.value, size = m * l;
+      q("[data-fx-levv]").textContent = l + "x"; lev.style.setProperty("--p", ((l - 1) / 24 * 100) + "%");
+      q("[data-fx-size]").textContent = sp(size, 2) + " USDT"; q("[data-fx-fee]").textContent = sp(size * FEE, 2) + " USDT";
+    }
+    function chart() { const last = draw(svg, candles(pair.charCodeAt(0) * 7 + tf * 131, 34)); if (tag) tag.style.top = `calc(${last}/150*100% - 9px)`; }
+    function showPrice() { pe.textContent = sp(price, P.d); if (tag) tag.textContent = sp(price, P.d); const c = P.chg + (price - P.p) / P.p * 100; chg.textContent = (c >= 0 ? "+" : "") + c.toFixed(2) + "%"; chg.classList.toggle("dn", c < 0); }
+    function setPair(k) { pair = k; P = PAIRS[k]; price = P.p; q("[data-fx-coin]").textContent = P.ic; q("[data-fx-coin]").style.background = P.c; q("[data-fx-name]").textContent = k + "USDT"; if (pin) pin.value = sp(P.p * .995, P.d); qa("[data-pair]").forEach((b) => b.classList.toggle("on", b.dataset.pair === k)); showPrice(); chart(); }
+    qa("[data-pair]").forEach((b) => b.addEventListener("click", () => setPair(b.dataset.pair)));
+    qa("[data-tf]").forEach((b) => b.addEventListener("click", () => { tf = +b.dataset.tf; qa("[data-tf]").forEach((x) => x.classList.toggle("on", x === b)); chart(); }));
+    qa("[data-ot]").forEach((b) => b.addEventListener("click", () => { ot = b.dataset.ot; qa("[data-ot]").forEach((x) => x.classList.toggle("on", x === b)); const box = q(".fx-pricein"); box.hidden = ot === "market"; q("[data-fx-plabel]").textContent = ot === "stop" ? b.dataset.trig || "Тригер-ціна" : b.dataset.plabel || q("[data-fx-plabel]").dataset.base || q("[data-fx-plabel]").textContent; }));
+    const pl = q("[data-fx-plabel]"); pl.dataset.base = pl.textContent;
+    qa("[data-ot]").forEach((b) => b.addEventListener("click", () => { pl.textContent = ot === "stop" ? (st.dataset.trig || pl.dataset.base) : pl.dataset.base; }));
+    [marginIn, lev].forEach((el) => el.addEventListener("input", calc));
+    function render() {
+      if (!pos) return;
+      const dir = pos.side === "long" ? 1 : -1, pnl = (price - pos.entry) / pos.entry * pos.size * dir, roe = pnl / pos.m * 100;
+      const pb = q("[data-fx-pnl]"), rb = q("[data-fx-roe]");
+      pb.textContent = (pnl >= 0 ? "+" : "") + pnl.toFixed(2); rb.textContent = (roe >= 0 ? "+" : "") + roe.toFixed(2) + "%";
+      pb.className = rb.className = pnl >= 0 ? "up" : "dn"; pos.roe = roe;
+    }
+    qa("[data-side]").forEach((b) => b.addEventListener("click", () => {
+      const m = num(marginIn.value); if (m <= 0) { marginIn.focus(); return; }
+      st.classList.add("used", "has-pos");
+      pos = { side: b.dataset.side, entry: price, m, l: +lev.value, size: m * +lev.value, pair };
+      q("[data-fx-pos]").hidden = false; q("[data-fx-pos-pair]").textContent = pair + "USDT";
+      const se = q("[data-fx-pos-side]"); se.textContent = (pos.side === "long" ? "Long " : "Short ") + pos.l + "x"; se.classList.toggle("dn", pos.side !== "long");
+      q("[data-fx-entry]").textContent = sp(pos.entry, P.d); render();
+    }));
+    q("[data-fx-close]").addEventListener("click", () => {
+      if (!pos) return; const card = q("[data-fx-card]");
+      q("[data-fx-card-pair]").textContent = pos.pair + "/USDT";
+      const cs = q("[data-fx-card-side]"); cs.textContent = (pos.side === "long" ? "Long " : "Short ") + pos.l + "x"; cs.classList.toggle("dn", pos.side !== "long");
+      const r = q("[data-fx-card-roe]"); r.textContent = (pos.roe >= 0 ? "+" : "") + pos.roe.toFixed(2) + "%"; r.classList.toggle("dn", pos.roe < 0);
+      card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+      pos = null; q("[data-fx-pos]").hidden = true; st.classList.remove("has-pos");
+    });
+    calc();
+    if (reduce) return;
     setInterval(() => {
       if (document.hidden) return;
-      const d = (Math.random() - .45) * 18; p = Math.max(base * .99, Math.min(base * 1.012, p + d));
-      pe.textContent = fmt(p); if (tag) tag.textContent = fmt(p);
-      pe.classList.toggle("up", d >= 0); pe.classList.toggle("dn", d < 0);
-      const c = 2.14 + (p - base) / base * 100;
-      if (chg) { chg.textContent = (c >= 0 ? "+" : "") + c.toFixed(2) + "%"; chg.classList.toggle("dn", c < 0); }
-    }, 1400);
-    setInterval(() => {
-      left = left > 0 ? left - 1 : 8 * 3600;
-      const h = String(Math.floor(left / 3600)).padStart(2, "0"), m = String(Math.floor(left / 60) % 60).padStart(2, "0"), s = String(left % 60).padStart(2, "0");
-      if (cd) cd.textContent = h + ":" + m + ":" + s;
-    }, 1000);
+      const bias = pos ? (pos.side === "long" ? .58 : .42) : .52, d = (Math.random() - (1 - bias)) * P.p * .00025;
+      price = Math.max(P.p * .985, Math.min(P.p * 1.02, price + d));
+      pe.classList.toggle("up", d >= 0); pe.classList.toggle("dn", d < 0); showPrice(); render();
+    }, 1200);
+    setInterval(() => { left = left > 0 ? left - 1 : 8 * 3600; if (cd) cd.textContent = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((v) => String(v).padStart(2, "0")).join(":"); }, 1000);
+  });
+  // device mockups: tick the price
+  const fm = document.querySelectorAll("[data-fm-price]");
+  if (fm.length && !reduce) { let p = 96412.5; setInterval(() => { if (document.hidden) return; p += (Math.random() - .48) * 20; fm.forEach((e) => (e.textContent = sp(p, 1))); }, 1500); }
+})();
+
+// USDT staking (2026-12-01): live accrual in the vault card + profit calculator.
+(() => {
+  const sp = (v, d) => v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, " "), sg = (v, d) => "+" + sp(v, d);
+  document.querySelectorAll("[data-sk-vault]").forEach((v) => {
+    const r = +v.dataset.rate / 100, amt = 1000, perSec = amt * r / 365 / 86400, live = v.querySelector("[data-sk-live]");
+    v.querySelector("[data-sk-d]").textContent = sg(amt * r / 365, 2); v.querySelector("[data-sk-m]").textContent = sg(amt * r / 12, 2); v.querySelector("[data-sk-y]").textContent = sg(amt * r, 2);
+    let acc = amt * r / 365 * 123.4; const t0 = performance.now();
+    const tick = () => { live.textContent = "+" + (acc + perSec * (performance.now() - t0) / 1000).toFixed(7); };
+    tick(); setInterval(tick, 100);
+  });
+  document.querySelectorAll("[data-sk-calc]").forEach((c) => {
+    const r = +c.dataset.rate / 100, min = +c.dataset.min, inp = c.querySelector("[data-sk-amount]"), rng = c.querySelector("[data-sk-range]"), err = c.querySelector("[data-sk-err]");
+    const bars = [...c.querySelectorAll("[data-sk-bars] span")];
+    // slider is logarithmic: 10 .. 100 000 USDT
+    const toV = (s) => Math.round(Math.pow(10, 1 + s / 1000 * 4)), toS = (v) => Math.max(0, Math.min(1000, (Math.log10(Math.max(v, 10)) - 1) / 4 * 1000));
+    const num = (s) => parseFloat(String(s).replace(/\s/g, "").replace(",", ".")) || 0;
+    function upd(a, fromRange) {
+      err.hidden = a >= min || a === 0;
+      const x = Math.max(a, 0), y = x * r;
+      c.querySelector("[data-c-d]").textContent = sg(y / 365, 2); c.querySelector("[data-c-m]").textContent = sg(y / 12, 2); c.querySelector("[data-c-y]").textContent = sg(y, 2);
+      c.querySelector("[data-c-t]").textContent = sp(x + y, 2); c.querySelector("[data-sk-peak]").textContent = sp(x + y, 2) + " USDT";
+      const top = x + y || 1;
+      bars.forEach((b, i) => { const val = x + y * (i + 1) / 12; b.style.setProperty("--h", Math.max(8, 40 + (val - x) / (y || 1) * 60) + "%"); b.dataset.tip = sp(val, 2); });
+      if (!fromRange) { rng.value = toS(x); }
+      rng.style.setProperty("--p", rng.value / 10 + "%");
+      c.querySelectorAll(".sk-quick button").forEach((b) => b.classList.toggle("on", +b.dataset.v === x));
+    }
+    inp.addEventListener("input", () => upd(num(inp.value)));
+    rng.addEventListener("input", () => { const v = toV(+rng.value); inp.value = sp(v, 0); upd(v, true); });
+    c.querySelectorAll(".sk-quick button").forEach((b) => b.addEventListener("click", () => { inp.value = sp(+b.dataset.v, 0); upd(+b.dataset.v); }));
+    upd(num(inp.value));
   });
 })();
