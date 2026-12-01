@@ -58,8 +58,16 @@
     });
   });
 
-  // 3D tilt for cards marked [data-tilt]
-  if (!reduce) {
+  const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
+
+  // Pause CSS animations of sections that are off screen (phones: battery + smooth scroll)
+  if ("IntersectionObserver" in window) {
+    const aio = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("anim-off", !e.isIntersecting)), { rootMargin: "150px 0px" });
+    document.querySelectorAll("main > section, main > div > section").forEach((s) => aio.observe(s));
+  }
+
+  // 3D tilt for cards marked [data-tilt] (mouse only: on touch it fights with scrolling)
+  if (!reduce && !coarse) {
     document.querySelectorAll("[data-tilt]").forEach((el) => {
       const base = el.style.transform || "";
       const max = parseFloat(el.dataset.tilt) || 14;
@@ -125,11 +133,11 @@
     let w, h, dpr, pts = [];
     const mouse = { x: -9999, y: -9999 };
     const resize = () => {
-      dpr = Math.min(2, devicePixelRatio || 1);
+      dpr = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);
       w = canvas.clientWidth; h = canvas.clientHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(110, (w * h) / 14000));
+      const n = Math.round(Math.min(coarse ? 40 : 110, (w * h) / (coarse ? 20000 : 14000)));
       pts = Array.from({ length: n }, () => ({
         x: Math.random() * w, y: Math.random() * h,
         vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
@@ -137,13 +145,20 @@
       }));
     };
     resize();
-    addEventListener("resize", resize);
+    let lastW = innerWidth;
+    addEventListener("resize", () => { if (coarse && innerWidth === lastW) return; lastW = innerWidth; resize(); }); // phones fire resize when the URL bar hides
+    let pOn = true, pRaf = 0, pLast = 0;
+    new IntersectionObserver(([e]) => { pOn = e.isIntersecting; if (pOn && !pRaf) pRaf = requestAnimationFrame(tick); }).observe(canvas);
     canvas.parentElement.addEventListener("pointermove", (e) => {
       const r = canvas.getBoundingClientRect();
       mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
     });
     canvas.parentElement.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
-    const tick = () => {
+    const tick = (t) => {
+      pRaf = 0;
+      if (!pOn || document.hidden) { if (document.hidden && pOn) setTimeout(() => { if (!pRaf) pRaf = requestAnimationFrame(tick); }, 500); return; }
+      if (coarse && t - pLast < 32) { pRaf = requestAnimationFrame(tick); return; } // ~30 fps on phones
+      pLast = t;
       ctx.clearRect(0, 0, w, h);
       for (const p of pts) {
         p.x += p.vx; p.y += p.vy;
@@ -167,14 +182,14 @@
         ctx.fillStyle = p.lime ? "rgba(255,255,255,.85)" : "rgba(160,165,175,.45)";
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
-      requestAnimationFrame(tick);
+      pRaf = requestAnimationFrame(tick);
     };
-    tick();
+    pRaf = requestAnimationFrame(tick);
   }
 
   // Hero letters: subtle parallax with the pointer
   const word = document.querySelector(".hero-word");
-  if (word && !reduce) {
+  if (word && !reduce && !coarse) {
     const letters = [...word.children];
     document.querySelector(".hero").addEventListener("pointermove", (e) => {
       if (word.classList.contains("is-sliced")) return;
@@ -211,7 +226,7 @@
   });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let ay = 0, ax = -0.28, vy = 0.0026, target = 0.0026, R = 300, RX = 300, running = false;
-  const size = () => { const box = root.parentElement, w = root.clientWidth || box.clientWidth, h = root.clientHeight || box.clientHeight || 600; R = Math.min(h * 0.44, 380); RX = Math.min(w * 0.44, R * 1.45); };
+  const size = () => { const box = root.parentElement, w = root.clientWidth || box.clientWidth, h = root.clientHeight || box.clientHeight || 600; R = Math.min(h * 0.44, 380); RX = Math.min(w * (w < 560 ? 0.33 : 0.44), R * 1.45); };
   size(); addEventListener("resize", size);
   if ("ResizeObserver" in window) new ResizeObserver(() => { size(); draw(); }).observe(root);
   root.parentElement.addEventListener("pointermove", (e) => {

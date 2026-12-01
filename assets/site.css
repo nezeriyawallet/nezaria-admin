@@ -1609,3 +1609,61 @@ a.ul { border-bottom: 1px dotted rgba(255,255,255,.4); }
 .fx-pnl, .fx-chip.c1 { pointer-events: none; } .fx-pnl { transition: opacity .3s; } .fx-stage.has-pos .fx-pnl { opacity: 0; }
 .sk-in { min-width: 0; } .sk-amt input { width: 100%; }
 .sk-stage { overflow: hidden; max-width: 100%; } @media (max-width: 720px) { .sk-ring-in b { font-size: 19px; } }
+
+/* ===== Mobile optimization (2026-12-01) ===== */
+html, body { overflow-x: clip; }
+a, button, summary { -webkit-tap-highlight-color: rgba(255, 255, 255, .08); touch-action: manipulation; }
+/* sections that are off screen do not animate (saves battery on phones, CPU on PC) */
+.anim-off, .anim-off * { animation-play-state: paused !important; }
+
+@media (max-width: 720px) {
+  section { padding: 60px 0; }
+  /* headings fit the phone width without breaking words with hyphens */
+  h1, h2, h3, .tc-hero h1, .sphere-text h2 { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: break-word; text-wrap: balance; }
+  h1, .tc-hero h1 { font-size: clamp(28px, 8.4vw, 40px); letter-spacing: -.07em; }
+  h2, .sphere-text h2 { font-size: clamp(25px, 7.1vw, 32px); letter-spacing: -.065em; }
+  h3 { letter-spacing: -.05em; }
+  p, li { overflow-wrap: break-word; }
+  /* readable small print */
+  .tile p, .card p, .feat p, .step p, .faq p, details p, .tile small { font-size: max(13.5px, 1em); line-height: 1.55; }
+  /* mobile menu: scrolls on short screens, bigger tap rows */
+  .nav-links { max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; }
+  .nav-links a { display: block; min-height: 48px; }
+  .menu-open { overflow: hidden; }
+  /* footer: link groups in two columns with finger-sized rows */
+  .foot-grid { grid-template-columns: 1fr 1fr; gap: 28px 18px; }
+  .foot-grid > div:first-child, .foot-grid > div:last-child:nth-child(4) { grid-column: 1 / -1; }
+  .foot-grid ul { gap: 0; }
+  .foot-grid li a { display: flex; align-items: center; min-height: 40px; font-size: 14.5px; line-height: 1.3; }
+  .foot-grid h5 { margin-bottom: 8px; }
+  .foot-bottom { margin-top: 32px; font-size: 13px; }
+  .foot-partners { font-size: 12px; }
+  .foot-partners a { padding: 4px 0; }
+  /* buttons and chips easy to hit */
+  .btn { min-height: 46px; }
+  .tabs button, .tab-btn, .fx-pairs button, .fx-tf button { min-height: 36px; }
+  /* home hero name always fits the screen */
+  .hero-word { font-size: 13.4vw; letter-spacing: -.04em; }
+  /* TON Connect orbit: chips stay inside the screen */
+  .tc-core { width: min(100%, 340px); }
+  .tc-chip { transform: rotate(var(--a)) translateY(-38cqw) rotate(calc(-1 * var(--a))); }
+  .tc-chip b { padding: 6px 9px; font-size: 9.5px; gap: 5px; }
+  .tc-chip b svg { width: 12px; height: 12px; }
+  /* card page sphere: smaller cloud, no cut pills */
+  .sphere { height: 340px; }
+  .sphere span { font-size: 11px; }
+  .sphere-sec .wrap { overflow: hidden; }
+}
+@media (max-width: 380px) {
+  .wrap { width: calc(100% - 28px); }
+  .foot-grid li a { font-size: 13.5px; }
+}
+
+/* touch phones and tablets: lighter effects, same look */
+@media (hover: none), (pointer: coarse) {
+  .bg-glow { animation: none; }
+  .tc-chip b, .site-header, .site-header.scrolled { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .site-header.scrolled { background: rgba(5, 5, 5, .94); }
+  .hero-scan { display: none; }
+  .tile:hover, .card:hover { transform: none; }
+}
