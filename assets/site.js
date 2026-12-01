@@ -563,3 +563,27 @@
   const go = () => { start(); run(); };
   document.fonts && document.fonts.ready ? document.fonts.ready.then(() => setTimeout(go, Math.max(0, 2300 - (performance.now() - born)))) : setTimeout(go, 2300);
 })();
+
+// Futures mockup (2026-12-01): the price ticks a little, the funding timer counts down.
+(() => {
+  document.querySelectorAll("[data-fx]").forEach((st) => {
+    const pe = st.querySelector("[data-fx-price]"), tag = st.querySelector("[data-fx-tag]"), chg = st.querySelector("[data-fx-chg]"), cd = st.querySelector("[data-fx-cd]");
+    if (!pe) return;
+    const base = 96412.5; let p = base, left = 42 * 60 + 17;
+    const fmt = (v) => v.toFixed(1).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setInterval(() => {
+      if (document.hidden) return;
+      const d = (Math.random() - .45) * 18; p = Math.max(base * .99, Math.min(base * 1.012, p + d));
+      pe.textContent = fmt(p); if (tag) tag.textContent = fmt(p);
+      pe.classList.toggle("up", d >= 0); pe.classList.toggle("dn", d < 0);
+      const c = 2.14 + (p - base) / base * 100;
+      if (chg) { chg.textContent = (c >= 0 ? "+" : "") + c.toFixed(2) + "%"; chg.classList.toggle("dn", c < 0); }
+    }, 1400);
+    setInterval(() => {
+      left = left > 0 ? left - 1 : 8 * 3600;
+      const h = String(Math.floor(left / 3600)).padStart(2, "0"), m = String(Math.floor(left / 60) % 60).padStart(2, "0"), s = String(left % 60).padStart(2, "0");
+      if (cd) cd.textContent = h + ":" + m + ":" + s;
+    }, 1000);
+  });
+})();

@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Onest:wght@400;500;600;700;800&amp;family=Unbounded:wght@500;600;700;800&amp;family=Barlow+Condensed:wght@700;800&amp;family=Inter:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
-<link href="assets/site.css?v=1796800000" rel="stylesheet"/>
+<link href="assets/site.css?v=1796900000" rel="stylesheet"/>
 <link href="tariffs.html" hreflang="uk" rel="alternate"/><link href="en/tariffs.html" hreflang="en" rel="alternate"/><link href="pl/tariffs.html" hreflang="pl" rel="alternate"/><link href="be/tariffs.html" hreflang="be" rel="alternate"/><link href="ru/tariffs.html" hreflang="ru" rel="alternate"/></head>
 <body>
 <div class="progress"></div>
@@ -25,6 +25,7 @@
 <li><a href="wallet.html">Гаманець</a></li>
 <li><a href="card.html">Nezeriya Card</a></li>
 <li><a href="p2p.html">P2P</a></li>
+<li><a href="futures.html">Ф'ючерси</a></li>
 <li><a href="nezi.html">NEZI</a></li>
 <li><a href="tonconnect.html">TON Connect</a></li>
 <li><a class="active" href="tariffs.html">Тарифи</a></li>
@@ -42,7 +43,7 @@
 <p class="lead reveal d3">Скільки коштують операції в Nezeriya. Комісію блокчейн-мережі отримує мережа, а не ми, і гаманець завжди показує її перед підтвердженням.</p>
 </div></section>
 <section style="padding-top:0"><div class="wrap" data-tabs="">
-<div class="tabs reveal"><button class="on">Nezeriya Card</button><button>Перекази та обмін</button><button>NZR</button></div>
+<div class="tabs reveal"><button class="on">Nezeriya Card</button><button>Перекази та обмін</button><button>Ф'ючерси</button><button>NZR</button></div>
 <div class="tab-panel on"><div class="table-wrap"><table>
 <thead><tr><th>Послуга</th><th>CARD CIS</th><th>CARD EUROPE</th></tr></thead>
 <tbody>
@@ -69,6 +70,14 @@
 <tr><td>Перекази NZR між користувачами</td><td><b>0</b></td><td>Всередині Nezeriya</td></tr>
 </tbody></table></div></div>
 <div class="tab-panel"><div class="table-wrap"><table>
+<thead><tr><th>Ф'ючерси (Storm Trade)</th><th>Комісія Nezeriya</th><th>Примітка</th></tr></thead>
+<tbody>
+<tr><td>Відкриття позиції</td><td><b>0.05%</b></td><td>Від розміру позиції (маржа × плече), плюс комісія Storm Trade і газ TON</td></tr>
+<tr><td>Закриття позиції</td><td><b>0.05%</b></td><td>Закриття не блокується, навіть якщо USDT на комісію не вистачає</td></tr>
+<tr><td>Лімітний і стоп-ордер, TP / SL</td><td><b>0.05%</b></td><td>Під час виставлення, від розміру позиції</td></tr>
+<tr><td>Мінімальна маржа</td><td><b>1 USDT</b></td><td>USDT у мережі TON</td></tr>
+</tbody></table></div></div>
+<div class="tab-panel"><div class="table-wrap"><table>
 <thead><tr><th>NZR</th><th>Значення</th></tr></thead>
 <tbody>
 <tr><td>Курс купівлі NZR</td><td><b>1 NZR = $0.0165</b></td></tr>
@@ -76,7 +85,7 @@
 <tr><td>Мінімальне виведення</td><td><b>50 NZR</b></td></tr>
 <tr><td>Як заробити</td><td>Ігри, щоденні прокрути, реферальна програма, досягнення</td></tr>
 </tbody></table></div></div>
-<p class="updated reveal" style="margin-top:28px">Тарифи станом на 10 листопада 2026. Перед кожною операцією гаманець показує точну суму, яку буде списано.</p>
+<p class="updated reveal" style="margin-top:28px">Тарифи станом на 1 грудня 2026. Перед кожною операцією гаманець показує точну суму, яку буде списано.</p>
 </div></section>
 <section><div class="wrap"><div class="cta reveal">
 <span class="eyebrow">Почніть зараз</span>
@@ -97,6 +106,7 @@
 <li><a href="wallet.html">Nezeriya Wallet</a></li>
 <li><a href="card.html">Nezeriya Card</a></li>
 <li><a href="p2p.html">Nezeriya P2P</a></li>
+<li><a href="futures.html">Ф'ючерси</a></li>
 <li><a href="nezi.html">AI-агент NEZI</a></li>
 <li><a href="tonconnect.html">TON Connect</a></li>
 <li><a href="tariffs.html">Тарифи і комісії</a></li>
@@ -116,8 +126,9 @@
 </ul></div>
 </div>
 <div class="foot-bottom"><span>© <span data-year="">2026</span> Nezeriya. Усі права захищено.</span><span>Засновник: <a href="https://t.me/FounderTemshchik" rel="noopener" target="_blank">@FounderTemshchik</a> · Co-Founder: <a href="https://t.me/rolex_durov" rel="noopener" target="_blank">@rolex_durov</a> · Lead Dev: <a href="https://t.me/worker_codex" rel="noopener" target="_blank">@worker_codex</a></span></div>
+<div class="foot-partners"><span>Партнери та інтеграції:</span> <a href="https://storm.tg" rel="noopener" target="_blank">Storm Trade</a> <i>(ф'ючерси)</i> · <a href="https://ston.fi" rel="noopener" target="_blank">STON.fi</a> <i>(обмін)</i> · <a href="https://dedust.io" rel="noopener" target="_blank">DeDust</a> <i>(обмін)</i> · <a href="https://pancakeswap.finance" rel="noopener" target="_blank">PancakeSwap</a> <i>(обмін BSC)</i> · <a href="https://changenow.io" rel="noopener" target="_blank">ChangeNOW</a> <i>(обмін між мережами)</i> · <a href="https://fragment.com" rel="noopener" target="_blank">Fragment</a> <i>(Stars)</i> · <a href="https://tonapi.io" rel="noopener" target="_blank">TonAPI</a> <i>(TON Connect)</i>. <span>Ф'ючерси виконуються в контрактах Storm Trade. Торгівля з плечем пов'язана з ризиком втрати маржі.</span></div>
 </div>
 </footer>
-<script defer="" src="assets/site.js?v=1796800000"></script>
+<script defer="" src="assets/site.js?v=1796900000"></script>
 </body>
 </html>
