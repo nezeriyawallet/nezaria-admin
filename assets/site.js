@@ -149,11 +149,13 @@
     addEventListener("resize", () => { if (coarse && innerWidth === lastW) return; lastW = innerWidth; resize(); }); // phones fire resize when the URL bar hides
     let pOn = true, pRaf = 0, pLast = 0;
     new IntersectionObserver(([e]) => { pOn = e.isIntersecting; if (pOn && !pRaf) pRaf = requestAnimationFrame(tick); }).observe(canvas);
-    canvas.parentElement.addEventListener("pointermove", (e) => {
-      const r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-    });
-    canvas.parentElement.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+    // listen on the window: works even if another layer of the page sits above the hero (2026-12-08)
+    addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (x < 0 || y < 0 || x > r.width || y > r.height) { mouse.x = mouse.y = -9999; return; }
+      mouse.x = x; mouse.y = y;
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
     const tick = (t) => {
       pRaf = 0;
       if (!pOn || document.hidden) { if (document.hidden && pOn) setTimeout(() => { if (!pRaf) pRaf = requestAnimationFrame(tick); }, 500); return; }
@@ -443,7 +445,7 @@
   const word = document.querySelector(".hero-word");
   const hero = word && word.closest(".hero");
   if (!hero || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(pointer: fine)").matches) return;
-  const PAD = 200, STEP = 4, born = performance.now(), INTRO = hero.classList.contains("sec-hero") ? 3000 : 2300; // section pages: "NEZERIYA <SECTION>" lands later
+  const PAD = 200, MAXG = 8500, born = performance.now(), INTRO = hero.classList.contains("sec-hero") ? 3000 : 2300; // section pages: "NEZERIYA <SECTION>" lands later
   let cv = null, cx = null, grains = [], sprites = [], raf = 0, last = 0, rect = null, dpr = 1, prev = null, seen = true;
 
   const box = () => { const h = hero.getBoundingClientRect(), r = word.getBoundingClientRect();
@@ -479,6 +481,10 @@
       t.fillStyle = g; t.fillText(s.textContent, x, y);
     }
     const d = t.getImageData(0, 0, t.canvas.width, t.canvas.height).data, w = t.canvas.width;
+    // grain size grows on big two-line titles so every page draws about as many grains as the home name (smooth on any PC)
+    let filled = 0;
+    for (let k = 3; k < d.length; k += 4 * 4) if (d[k] >= 120) filled++;
+    const STEP = Math.max(4, Math.sqrt(filled * 4 / (MAXG * 0.87)));
     grains = [];
     for (let y = STEP / 2; y < rect.h; y += STEP * 0.87) {
       const off = (Math.round(y / (STEP * 0.87)) % 2) * STEP / 2; // hex packing
@@ -553,8 +559,9 @@
   };
 
   const near = (p, r, m) => p[0] >= r.x - m && p[0] <= r.x + r.w + m && p[1] >= r.y - m && p[1] <= r.y + r.h + m;
-  hero.addEventListener("pointermove", (e) => {
+  addEventListener("pointermove", (e) => {
     if (e.timeStamp - born < INTRO - 100) return; // let the intro animation finish
+    if (!cv && seen && word.isConnected) go(); // safety: grains were not built yet (slow fonts), build them now
     const r0 = box(), r = cv ? rect : r0;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     for (const ev of evs.length ? evs : [e]) {
@@ -569,13 +576,13 @@
       prev = { p, t };
     }
   });
-  hero.addEventListener("pointerleave", () => { prev = null; });
+  document.addEventListener("pointerleave", () => { prev = null; });
   let rz = 0;
   addEventListener("resize", () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } stop(); clearTimeout(rz); rz = setTimeout(() => { start(); run(); }, 250); });
   new IntersectionObserver((es) => { seen = es[0].isIntersecting; if (seen) run(); }).observe(hero);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) run(); });
   // hand the heading over to the grains once the letters have flown in
-  const go = () => { start(); run(); };
+  function go() { if (cv) return; start(); run(); }
   document.fonts && document.fonts.ready ? document.fonts.ready.then(() => setTimeout(go, Math.max(0, INTRO - (performance.now() - born)))) : setTimeout(go, INTRO);
 })();
 
