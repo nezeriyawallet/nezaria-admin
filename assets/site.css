@@ -1667,3 +1667,76 @@ a, button, summary { -webkit-tap-highlight-color: rgba(255, 255, 255, .08); touc
   .hero-scan { display: none; }
   .tile:hover, .card:hover { transform: none; }
 }
+
+/* Section intro (2026-12-08): big animated "NEZERIYA <SECTION>" on every section page */
+.sec-hero { min-height: 100svh; }
+.sec-hero + .page-hero { padding-top: 70px; }
+.hero-word.sec-word {
+  --f1: clamp(46px, 11.2vw, 184px);
+  font-size: var(--f1); flex-wrap: wrap; align-items: baseline; line-height: .98; text-align: center; max-width: 96vw;
+}
+.sec-word .br { flex-basis: 100%; height: 0; }
+.sec-word span.l2 {
+  font-size: min(calc(var(--f1) * 1.18), calc(86vw / (.84 * var(--n)))); opacity: 0;
+  transform: translateY(38%) scale(1.25); filter: blur(14px);
+  background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, .95) 50%, transparent 62%) no-repeat,
+              linear-gradient(180deg, #ffffff 18%, #b8bbc3 52%, #5e616a 100%);
+  background-size: 320% 100%, 100% 100%; background-position: 160% 0, 0 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: l2-in 1.35s cubic-bezier(.16, 1, .3, 1) forwards, l2-sheen 4.2s ease-in-out infinite;
+  text-shadow: none;
+}
+.sec-word span.l2.sp { width: .32em; }
+@keyframes l2-in { 0% { opacity: 0; transform: translateY(38%) scale(1.25); filter: blur(14px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes l2-sheen { 0%, 55% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
+.sec-word::after { content: ""; position: absolute; inset: -20% -10%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .10), transparent 70%); opacity: 0; animation: fade-in 1.6s .9s forwards; }
+.sec-word { position: relative; }
+.sec-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 45% at 50% 50%, rgba(255, 255, 255, .07), transparent 70%),
+              conic-gradient(from 0deg at 50% 50%, transparent 0 20%, rgba(255, 255, 255, .05) 25%, transparent 30% 70%, rgba(255, 255, 255, .04) 75%, transparent 80%);
+  animation: sec-spin 26s linear infinite; opacity: 0; animation: sec-spin 26s linear infinite, fade-in 2s .4s forwards; }
+@keyframes sec-spin { to { rotate: 360deg; } }
+.sec-rule { position: absolute; left: 50%; bottom: 16%; width: min(420px, 60vw); height: 1px; translate: -50% 0; overflow: hidden; }
+.sec-rule i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent);
+  transform: scaleX(0); animation: rule-in 1.4s 1.5s cubic-bezier(.16, 1, .3, 1) forwards; }
+@keyframes rule-in { to { transform: scaleX(1); } }
+@media (max-width: 720px) {
+  .sec-hero { min-height: 74svh; }
+  .hero-word.sec-word { --f1: 14.6vw; letter-spacing: -.04em; }
+  .sec-hero + .page-hero { padding-top: 30px; }
+  .sec-rule { bottom: 14%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sec-word span.l2 { animation: none; opacity: 1; transform: none; filter: none; }
+  .sec-glow { animation: none; opacity: 1; }
+}
+
+/* staking with a $100 000 example: big numbers stay on one line */
+.sk-rows b, .sk-out b, .sk-total b, .sk-ring-in b { white-space: nowrap; }
+.sk-rows b { font-size: clamp(11px, 3.2vw, 14px); }
+@media (max-width: 720px) { .sk-out b { font-size: clamp(11px, 3.4vw, 15px); } .sk-rows p, .sk-out p { padding: 10px 4px; } .sk-total b { font-size: 28px; } }
+
+/* NEZI wardrobe (2026-12-08): dress NEZI up, switch looks */
+.nw { display: grid; gap: 18px; justify-items: center; }
+.nw-stage { position: relative; width: min(100%, 420px); aspect-ratio: 1 / 1; display: grid; place-items: center; border-radius: 32px;
+  background: radial-gradient(70% 60% at 50% 45%, rgba(255,255,255,.07), transparent 70%), rgba(255,255,255,.02); border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+.nw-halo { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; border: 1px dashed rgba(255,255,255,.12); animation: spin 30s linear infinite; }
+.nw-bull { position: relative; width: 72%; aspect-ratio: 260 / 274; animation: neziFloat 4.5s ease-in-out infinite; filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+.nw-bull img, .nw-bull svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nw-acc { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transform: translateY(-14px) scale(.7); transition: opacity .35s, transform .55s cubic-bezier(.34, 1.56, .64, 1); }
+.nw-acc.on { opacity: 1; transform: none; }
+.nw-bull.pop { animation: neziFloat 4.5s ease-in-out infinite, nw-pop .5s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes nw-pop { 40% { scale: 1.06 .94; } 70% { scale: .97 1.04; } }
+.nw-spark { position: absolute; inset: 0; pointer-events: none; }
+.nw-spark i { position: absolute; left: 50%; top: 42%; width: 6px; height: 6px; border-radius: 2px; background: #fff; opacity: 0; rotate: 45deg; }
+.nw-spark.go i { animation: nw-burst .8s ease-out forwards; }
+.nw-spark i:nth-child(1) { --x: -120px; --y: -90px; } .nw-spark i:nth-child(2) { --x: 120px; --y: -80px; } .nw-spark i:nth-child(3) { --x: -140px; --y: 20px; }
+.nw-spark i:nth-child(4) { --x: 140px; --y: 30px; } .nw-spark i:nth-child(5) { --x: -60px; --y: -140px; } .nw-spark i:nth-child(6) { --x: 70px; --y: -135px; }
+@keyframes nw-burst { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(.3); } }
+.nw-looks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.nw-looks button { padding: 10px 16px; border-radius: 999px; font: 700 13px/1 var(--body); color: var(--muted); background: rgba(255,255,255,.05); border: 1px solid var(--line); transition: .2s; cursor: pointer; }
+.nw-looks button:hover { color: #fff; border-color: rgba(255,255,255,.3); }
+.nw-looks button.on { background: #fff; color: #000; border-color: #fff; }
+.nw-note { margin: 0; font-size: 12.5px; color: var(--dim); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .nw-bull, .nw-halo { animation: none; } }

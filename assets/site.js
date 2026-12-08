@@ -443,7 +443,7 @@
   const word = document.querySelector(".hero-word");
   const hero = word && word.closest(".hero");
   if (!hero || matchMedia("(prefers-reduced-motion: reduce)").matches || !matchMedia("(pointer: fine)").matches) return;
-  const PAD = 200, STEP = 4, born = performance.now();
+  const PAD = 200, STEP = 4, born = performance.now(), INTRO = hero.classList.contains("sec-hero") ? 3000 : 2300; // section pages: "NEZERIYA <SECTION>" lands later
   let cv = null, cx = null, grains = [], sprites = [], raf = 0, last = 0, rect = null, dpr = 1, prev = null, seen = true;
 
   const box = () => { const h = hero.getBoundingClientRect(), r = word.getBoundingClientRect();
@@ -554,7 +554,7 @@
 
   const near = (p, r, m) => p[0] >= r.x - m && p[0] <= r.x + r.w + m && p[1] >= r.y - m && p[1] <= r.y + r.h + m;
   hero.addEventListener("pointermove", (e) => {
-    if (e.timeStamp - born < 2200) return; // let the intro animation finish
+    if (e.timeStamp - born < INTRO - 100) return; // let the intro animation finish
     const r0 = box(), r = cv ? rect : r0;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     for (const ev of evs.length ? evs : [e]) {
@@ -576,7 +576,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) run(); });
   // hand the heading over to the grains once the letters have flown in
   const go = () => { start(); run(); };
-  document.fonts && document.fonts.ready ? document.fonts.ready.then(() => setTimeout(go, Math.max(0, 2300 - (performance.now() - born)))) : setTimeout(go, 2300);
+  document.fonts && document.fonts.ready ? document.fonts.ready.then(() => setTimeout(go, Math.max(0, INTRO - (performance.now() - born)))) : setTimeout(go, INTRO);
 })();
 
 // Futures demo terminal (2026-12-01): pairs, timeframes, order types, margin + leverage, demo positions with live PnL.
@@ -655,19 +655,19 @@
 
 // USDT staking (2026-12-01): live accrual in the vault card + profit calculator.
 (() => {
-  const sp = (v, d) => v.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, " "), sg = (v, d) => "+" + sp(v, d);
+  const sp = (v, d) => { const [i, f] = v.toFixed(d).split("."); return i.replace(/\B(?=(\d{3})+(?!\d))/g, " ") + (f ? "." + f : ""); }, sg = (v, d) => "+" + sp(v, d);
   document.querySelectorAll("[data-sk-vault]").forEach((v) => {
-    const r = +v.dataset.rate / 100, amt = 1000, perSec = amt * r / 365 / 86400, live = v.querySelector("[data-sk-live]");
+    const r = +v.dataset.rate / 100, amt = +v.dataset.amt || 1000, perSec = amt * r / 365 / 86400, live = v.querySelector("[data-sk-live]");
     v.querySelector("[data-sk-d]").textContent = sg(amt * r / 365, 2); v.querySelector("[data-sk-m]").textContent = sg(amt * r / 12, 2); v.querySelector("[data-sk-y]").textContent = sg(amt * r, 2);
     let acc = amt * r / 365 * 123.4; const t0 = performance.now();
-    const tick = () => { live.textContent = "+" + (acc + perSec * (performance.now() - t0) / 1000).toFixed(7); };
+    const tick = () => { live.textContent = "+" + sp(acc + perSec * (performance.now() - t0) / 1000, amt >= 10000 ? 4 : 7); };
     tick(); setInterval(tick, 100);
   });
   document.querySelectorAll("[data-sk-calc]").forEach((c) => {
     const r = +c.dataset.rate / 100, min = +c.dataset.min, inp = c.querySelector("[data-sk-amount]"), rng = c.querySelector("[data-sk-range]"), err = c.querySelector("[data-sk-err]");
     const bars = [...c.querySelectorAll("[data-sk-bars] span")];
-    // slider is logarithmic: 10 .. 100 000 USDT
-    const toV = (s) => Math.round(Math.pow(10, 1 + s / 1000 * 4)), toS = (v) => Math.max(0, Math.min(1000, (Math.log10(Math.max(v, 10)) - 1) / 4 * 1000));
+    // slider is logarithmic: 10 .. 1 000 000 USDT
+    const toV = (s) => Math.round(Math.pow(10, 1 + s / 1000 * 5)), toS = (v) => Math.max(0, Math.min(1000, (Math.log10(Math.max(v, 10)) - 1) / 5 * 1000));
     const num = (s) => parseFloat(String(s).replace(/\s/g, "").replace(",", ".")) || 0;
     function upd(a, fromRange) {
       err.hidden = a >= min || a === 0;
@@ -684,5 +684,29 @@
     rng.addEventListener("input", () => { const v = toV(+rng.value); inp.value = sp(v, 0); upd(v, true); });
     c.querySelectorAll(".sk-quick button").forEach((b) => b.addEventListener("click", () => { inp.value = sp(+b.dataset.v, 0); upd(+b.dataset.v); }));
     upd(num(inp.value));
+  });
+})();
+
+// NEZI wardrobe (2026-12-08): buttons dress NEZI in a look; looks cycle on their own until the visitor picks one.
+(() => {
+  document.querySelectorAll("[data-nw]").forEach((w) => {
+    const btns = [...w.querySelectorAll("[data-look]")], bull = w.querySelector(".nw-bull"), spark = w.querySelector(".nw-spark");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let cur = 0, auto = 0, seen = false;
+    const wear = (i) => {
+      cur = i; const on = new Set(btns[i].dataset.look.split(" ").filter(Boolean));
+      btns.forEach((b, k) => b.classList.toggle("on", k === i));
+      w.querySelectorAll(".nw-acc").forEach((a) => a.classList.toggle("on", [...a.classList].some((c) => on.has(c))));
+      if (reduce) return;
+      bull.classList.remove("pop"); spark.classList.remove("go"); void bull.offsetWidth; bull.classList.add("pop"); spark.classList.add("go");
+    };
+    const stop = () => { clearInterval(auto); auto = 0; };
+    btns.forEach((b, i) => b.addEventListener("click", () => { stop(); wear(i); }));
+    new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && !auto && !w.dataset.picked && !reduce) auto = setInterval(() => !document.hidden && wear((cur + 1) % btns.length), 2600);
+      if (!seen) stop();
+    }).observe(w);
+    btns.forEach((b) => b.addEventListener("click", () => (w.dataset.picked = "1")));
   });
 })();
