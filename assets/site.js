@@ -491,7 +491,7 @@
       for (let x = STEP / 2 + off; x < rect.w; x += STEP) {
         const jx = x + (Math.random() - 0.5) * 1.6, jy = y + (Math.random() - 0.5) * 1.6;
         const i = (Math.round(jy) * w + Math.round(jx)) * 4;
-        if (d[i + 3] < 120) continue;
+        if (!(d[i + 3] >= 120)) continue; // also skips samples that fall outside the image (undefined -> NaN level)
         const br = d[i] / 255, lv = Math.max(0, Math.min(7, Math.round(((br - 0.55) / 0.45) * 7 + (Math.random() - 0.5) * 2.5)));
         grains.push({ hx: jx, hy: jy, x: jx, y: jy, vx: 0, vy: 0, r: (STEP * 0.62) * (0.8 + Math.random() * 0.45), lv, loose: false, t0: 0, dl: 0,
           p1: Math.random() * 6.28, p2: Math.random() * 6.28, w1: 0.6 + Math.random() * 0.9, w2: 0.5 + Math.random() * 0.9 });
@@ -716,4 +716,147 @@
     }).observe(w);
     btns.forEach((b) => b.addEventListener("click", () => (w.dataset.picked = "1")));
   });
+})();
+// Wallet hero (2026-12-23): 3D silver coins (cylinders with reeded rims) + twinkling sparkles around the tilted phone.
+(() => {
+  const hero = document.querySelector("[data-wh]");
+  if (!hero) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = matchMedia("(hover: none), (pointer: coarse)").matches;
+  const tilt = hero.querySelector(".wh-tilt");
+  const cvs = [...hero.querySelectorAll(".wh-coins")];
+  const ctxs = cvs.map((c) => c.getContext("2d"));
+  const S = 256, H2 = S / 2;
+  const mk = (fn) => { const c = document.createElement("canvas"); c.width = c.height = S; fn(c.getContext("2d")); return c; };
+  const circle = (g, r) => { g.beginPath(); g.arc(H2, H2, r, 0, 7); };
+  // coin face: graphite disc, silver bevel, embossed Nezeriya rhombus
+  const face = mk((g) => {
+    let gr = g.createRadialGradient(H2 * .7, H2 * .6, 10, H2, H2, H2);
+    gr.addColorStop(0, "#41454e"); gr.addColorStop(.55, "#17191e"); gr.addColorStop(1, "#08090b");
+    circle(g, H2); g.fillStyle = gr; g.fill();
+    gr = g.createLinearGradient(0, 0, S, S);
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(.3, "#9a9fa9"); gr.addColorStop(.55, "#2c2f36"); gr.addColorStop(.8, "#d6d9df"); gr.addColorStop(1, "#5d616a");
+    circle(g, H2 - 9); g.lineWidth = 16; g.strokeStyle = gr; g.stroke();
+    circle(g, H2 - 25); g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.28)"; g.stroke();
+    const rh = (dx, dy) => { g.beginPath(); g.moveTo(H2 + dx, H2 - 58 + dy); g.lineTo(H2 + 46 + dx, H2 + dy); g.lineTo(H2 + dx, H2 + 58 + dy); g.lineTo(H2 - 46 + dx, H2 + dy); g.closePath(); };
+    g.lineJoin = "round"; g.lineWidth = 12;
+    rh(3, 4); g.strokeStyle = "rgba(0,0,0,.7)"; g.stroke();
+    gr = g.createLinearGradient(H2 - 50, H2 - 60, H2 + 50, H2 + 60);
+    gr.addColorStop(0, "#ffffff"); gr.addColorStop(.5, "#9ca1ab"); gr.addColorStop(1, "#e9ebef");
+    rh(0, 0); g.strokeStyle = gr; g.stroke();
+    g.beginPath(); g.arc(H2 + 2, H2 + 3, 11, 0, 7); g.fillStyle = "rgba(0,0,0,.6)"; g.fill();
+    g.beginPath(); g.arc(H2, H2, 11, 0, 7); g.fillStyle = gr; g.fill();
+    gr = g.createRadialGradient(H2 * .62, H2 * .45, 4, H2 * .62, H2 * .45, H2 * .9);
+    gr.addColorStop(0, "rgba(255,255,255,.22)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    circle(g, H2 - 2); g.fillStyle = gr; g.fill();
+  });
+  // rim slice: silver disc with dark notches at the edge, stacked to build the reeded side
+  const rim = mk((g) => {
+    const gr = g.createLinearGradient(0, 0, 0, S);
+    gr.addColorStop(0, "#f2f3f6"); gr.addColorStop(.45, "#8b909a"); gr.addColorStop(.7, "#3b3e45"); gr.addColorStop(1, "#a5aab3");
+    circle(g, H2); g.fillStyle = gr; g.fill();
+    g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 3;
+    for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; g.beginPath(); g.moveTo(H2 + Math.cos(a) * (H2 - 7), H2 + Math.sin(a) * (H2 - 7)); g.lineTo(H2 + Math.cos(a) * H2, H2 + Math.sin(a) * H2); g.stroke(); }
+  });
+  const spark = mk((g) => {
+    let gr = g.createRadialGradient(H2, H2, 0, H2, H2, H2);
+    gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(.25, "rgba(255,255,255,.08)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.beginPath(); g.moveTo(H2, 8);
+    [[S - 8, H2], [H2, S - 8], [8, H2], [H2, 8]].forEach(([x, y]) => g.quadraticCurveTo(H2, H2, x, y));
+    g.fillStyle = "#fff"; g.fill();
+  });
+
+  const L = [-.45, -.7, .55], ln = Math.hypot(...L); L.forEach((v, i) => (L[i] = v / ln));
+  // [x, y (fractions of the hero), radius px, canvas 0 back / 1 front]
+  const DESK = [[.13, .6, 62, 0], [.29, .69, 44, 0], [.2, .87, 56, 0], [.045, .79, 30, 0], [.36, .52, 20, 0], [.76, .57, 52, 0], [.9, .67, 72, 0], [.71, .83, 38, 0], [.965, .9, 32, 0], [.63, .49, 22, 0], [.35, .9, 34, 1], [.655, .94, 46, 1]];
+  const MOB = [[.07, .6, 30, 0], [.93, .56, 28, 0], [.9, .8, 38, 0], [.1, .88, 30, 0], [.25, .5, 14, 0], [.78, .47, 16, 0], [.16, .74, 22, 1], [.86, .95, 26, 1]];
+  const SPK = [[.07, .66, 26], [.24, .78, 18], [.31, .58, 14], [.12, .95, 20], [.83, .6, 24], [.68, .7, 14], [.95, .76, 18], [.8, .92, 22], [.42, .62, 10], [.58, .6, 12]];
+  let W = 0, Hh = 0, dpr = 1, coins = [], sparks = [], t0 = 0;
+  const layout = () => {
+    W = hero.clientWidth; Hh = hero.clientHeight; dpr = Math.min(coarse ? 1.5 : 2, devicePixelRatio || 1);
+    cvs.forEach((c) => { c.width = Math.round(W * dpr); c.height = Math.round(Hh * dpr); });
+    const small = W < 720, k = small ? 1 : Math.min(1.15, Math.max(.75, W / 1400));
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    coins = (small ? MOB : DESK).map(([x, y, r, f], i) => ({ x: x * W, y: y * Hh, r: r * k, f, ax: (rnd() - .5) * 1.4, ay: rnd() * 6.28, az: (rnd() - .5) * 1.2,
+      base: (.35 + rnd() * .5) * (rnd() < .5 ? -1 : 1), w: 0, wx: .2 + rnd() * .3, ph: rnd() * 6.28, ox: 0, oy: 0, vx: 0, vy: 0, d: .25 + i * .07 }));
+    coins.forEach((c) => (c.w = c.base));
+    sparks = SPK.slice(0, small ? 6 : 10).map(([x, y, s], i) => ({ x: x * W, y: y * Hh, s: s * (small ? .75 : 1), ph: i * 1.7, w: 1.1 + (i % 3) * .45 }));
+  };
+  const rotv = (p, ax, ay, az) => {
+    let [x, y, z] = p, c = Math.cos(ay), s = Math.sin(ay);
+    [x, z] = [x * c + z * s, -x * s + z * c];
+    c = Math.cos(ax); s = Math.sin(ax); [y, z] = [y * c - z * s, y * s + z * c];
+    c = Math.cos(az); s = Math.sin(az); [x, y] = [x * c - y * s, x * s + y * c];
+    return [x, y, z];
+  };
+  const drawCoin = (g, c, cx, cy, R, ax) => {
+    const u = rotv([1, 0, 0], ax, c.ay, c.az), v = rotv([0, 1, 0], ax, c.ay, c.az), n = rotv([0, 0, 1], ax, c.ay, c.az);
+    const sc = R / H2 * dpr, T = R * .17, sg = n[2] >= 0 ? 1 : -1;
+    const K = Math.max(1, Math.min(28, Math.ceil(Math.hypot(n[0], n[1]) * T / 1.1)));
+    const at = (o) => g.setTransform(u[0] * sc, u[1] * sc, v[0] * sc, v[1] * sc, (cx + n[0] * o) * dpr, (cy + n[1] * o) * dpr);
+    for (let i = 0; i <= K; i++) { at(sg * (-1 + 2 * i / K) * T / 2); g.drawImage(rim, -H2, -H2); }
+    at(sg * T / 2); g.drawImage(face, -H2, -H2);
+    const lit = Math.abs(n[0] * L[0] + n[1] * L[1] + n[2] * L[2]);
+    g.beginPath(); g.arc(0, 0, H2, 0, 7);
+    g.fillStyle = `rgba(0,0,0,${((1 - lit) * .5).toFixed(3)})`; g.fill();
+    const p = .5 + (n[0] * 1.1 - n[1] * .6) * sg;
+    if (p > -.3 && p < 1.3) {
+      const gr = g.createLinearGradient(-H2, -H2, H2, H2), cl = (x) => Math.min(1, Math.max(0, x));
+      gr.addColorStop(cl(p - .22), "rgba(255,255,255,0)"); gr.addColorStop(cl(p), "rgba(255,255,255,.32)"); gr.addColorStop(cl(p + .22), "rgba(255,255,255,0)");
+      g.fillStyle = gr; g.fill();
+    }
+  };
+  const ptr = { x: -1e4, y: -1e4, vx: 0, vy: 0, mx: .5, my: .5 }, tl = { rx: 0, ry: 0 };
+  hero.addEventListener("pointermove", (e) => {
+    const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    ptr.vx = x - ptr.x; ptr.vy = y - ptr.y; ptr.x = x; ptr.y = y; ptr.mx = x / r.width; ptr.my = y / r.height;
+  });
+  hero.addEventListener("pointerleave", () => { ptr.x = ptr.y = -1e4; ptr.mx = ptr.my = .5; });
+  hero.addEventListener("pointerdown", (e) => {
+    const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    coins.forEach((c) => { const d = Math.hypot(c.x + c.ox - x, c.y + c.oy - y); if (d < c.r * 2.4) { c.w += 14 * Math.sign(c.w || 1); c.vy -= 220; } });
+  });
+  let last = 0, raf = 0, on = false, lastF = 0;
+  const frame = (now) => {
+    raf = 0;
+    if (!on) return;
+    if (coarse && now - lastF < 32) { raf = requestAnimationFrame(frame); return; }
+    lastF = now;
+    const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now;
+    const t = (now - t0) / 1000;
+    const r = hero.getBoundingClientRect(), sp = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height)));
+    tl.rx += ((coarse ? 0 : (.5 - ptr.my) * 7) - tl.rx) * .06; tl.ry += ((coarse ? 0 : (ptr.mx - .5) * 10) - tl.ry) * .06;
+    tilt.style.setProperty("--rx", tl.rx.toFixed(2) + "deg"); tilt.style.setProperty("--ry", tl.ry.toFixed(2) + "deg"); tilt.style.setProperty("--sy", (-sp * 110).toFixed(1) + "px");
+    ctxs.forEach((g) => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); });
+    const g0 = ctxs[0];
+    sparks.forEach((s) => {
+      const a = Math.max(0, Math.sin(t * s.w + s.ph)), k = Math.min(1, Math.max(0, (t - .9 - s.ph * .08) / .6)), z = s.s * (.35 + .65 * a * a) * k;
+      if (z < .5) return;
+      const ang = t * .4 + s.ph, c = Math.cos(ang) * z / H2 * dpr, sn = Math.sin(ang) * z / H2 * dpr;
+      g0.globalAlpha = .35 + .65 * a; g0.setTransform(c, sn, -sn, c, s.x * dpr, (s.y - sp * Hh * .15) * dpr); g0.drawImage(spark, -H2, -H2);
+    });
+    g0.globalAlpha = 1;
+    coins.forEach((c) => {
+      const k = Math.min(1, Math.max(0, (t - .5 - c.d) / 1.1)), e = k === 1 ? 1 : 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2);
+      if (e <= 0.01) return;
+      const bx = c.x + c.ox, by = c.y + c.oy + Math.sin(t * .9 + c.ph) * c.r * .14 - sp * Hh * (c.f ? .45 : .22);
+      const dx = bx - ptr.x, dy = by - ptr.y, dd = Math.hypot(dx, dy);
+      if (dd < c.r * 1.9 && dd > 1) { const f = (1 - dd / (c.r * 1.9)); c.vx += dx / dd * f * 900 * dt; c.vy += dy / dd * f * 900 * dt; c.w += (ptr.vx * .02 + ptr.vy * .01) * f; }
+      c.vx += -c.ox * 9 * dt; c.vy += -c.oy * 9 * dt; c.vx *= 1 - 3.2 * dt; c.vy *= 1 - 3.2 * dt;
+      c.ox += c.vx * dt; c.oy += c.vy * dt;
+      c.w += (c.base - c.w) * Math.min(1, dt * 1.2); c.w = Math.max(-25, Math.min(25, c.w));
+      c.ay += c.w * dt + (1 - e) * .3;
+      const ax = c.ax + Math.sin(t * c.wx + c.ph) * .35;
+      drawCoin(ctxs[c.f], c, bx, by + (1 - k) * 80, c.r * e, ax);
+    });
+    ptr.vx *= .8; ptr.vy *= .8;
+    raf = requestAnimationFrame(frame);
+  };
+  const start = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  layout(); t0 = performance.now();
+  if (reduce) { on = true; t0 -= 4000; frame(performance.now()); on = false; return; }
+  let lw = innerWidth;
+  addEventListener("resize", () => { if (coarse && innerWidth === lw) return; lw = innerWidth; layout(); });
+  new IntersectionObserver(([en]) => { on = en.isIntersecting; last = 0; if (on) start(); }).observe(hero);
 })();
